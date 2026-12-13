@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,21 +18,128 @@ jobs:
           path: custom
 
       - name: Clone qmk_firmware
+        shell: bash
         run: |
-          REPO="https://github.com"
-          git clone --depth 1 --recurse-submodules --shallow-submodules "${REPO}/qmk/qmk_firmware.git" qmk_firmware
+          set -euo pipefail
+          git clone --depth 1 --recurse-submodules --shallow-submodules \
+            https://github.com/qmk/qmk_firmware.git qmk_firmware
 
-      - name: Copy keyboard files and compile
+      - name: Prepare keyboard files
+        shell: bash
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/qmk_firmware/keyboards/acc_box/keymaps/default" 
-          printf '%s\n''{"keyboard_name":"ACC Switch Box","manufacturer":"DIY","processor":"RP2040","bootloader":"rp2040","usb":{"vid":"0xFEED","pid":"0x6060","device_version":"1.0.0"},"matrix_pins":{"direct":[["GP2","GP3","GP4","GP5","GP6","GP7","GP8","GP9","GP10","GP11","GP12","GP15","GP18","GP21"]]},"encoder":{"rotary":[{"pin_a":"GP13","pin_b":"GP14","resolution":4},{"pin_a":"GP16","pin_b":"GP17","resolution":4},{"pin_a":"GP19","pin_b":"GP20","resolution":4}]},"layouts":{"LAYOUT":{"layout":[{"matrix":[0,0],"x":0,"y":0},{"matrix":[0,1],"x":1,"y":0},{"matrix":[0,2],"x":2,"y":0},{"matrix":[0,3],"x":3,"y":0},{"matrix":[0,4],"x":0,"y":1},{"matrix":[0,5],"x":1,"y":1},{"matrix":[0,6],"x":2,"y":1},{"matrix":[0,7],"x":3,"y":1},{"matrix":[0,8],"x":4,"y":0},{"matrix":[0,9],"x":4,"y":1},{"matrix":[0,10],"x":4,"y":2},{"matrix":[0,11],"x":1,"y":2},{"matrix":[0,12],"x":2,"y":2},{"matrix":[0,13],"x":3,"y":2}]}}}' > "$GITHUB_WORKSPACE/qmk_firmware/keyboards/acc_box/keyboard.json" 
-          printf 'ENCODER_ENABLE = yes\nENCODER_MAP_ENABLE = yes\n' > "$GITHUB_WORKSPACE/qmk_firmware/keyboards/acc_box/keymaps/default/rules.mk" 
-          python3 -c 'import glob; s=open(glob.glob("/github/workspace/custom/**/keymap.c", recursive=True)[0]).read().replace("#ifdefined", "#if defined").replace("boolprocess_record_user", "bool process_record_user"); open("/github/workspace/qmk_firmware/keyboards/acc_box/keymaps/default/keymap.c", "w").write(s)'
+          set -euo pipefail
+
+          KB_DIR="$GITHUB_WORKSPACE/qmk_firmware/keyboards/acc_box"
+          mkdir -p "$KB_DIR/keymaps/default"
+
+          cat > "$KB_DIR/keyboard.json" <<'JSON'
+          {
+            "keyboard_name": "ACC Switch Box",
+            "manufacturer": "DIY",
+            "processor": "RP2040",
+            "bootloader": "rp2040",
+            "usb": {
+              "vid": "0xFEED",
+              "pid": "0x6060",
+              "device_version": "1.0.0"
+            },
+            "matrix_pins": {
+              "direct": [
+                ["GP2", "GP3", "GP4", "GP5", "GP6", "GP7", "GP8", "GP9", "GP10", "GP11", "GP12", "GP15", "GP18", "GP21"]
+              ]
+            },
+            "encoder": {
+              "rotary": [
+                {"pin_a": "GP13", "pin_b": "GP14", "resolution": 4},
+                {"pin_a": "GP16", "pin_b": "GP17", "resolution": 4},
+                {"pin_a": "GP19", "pin_b": "GP20", "resolution": 4}
+              ]
+            },
+            "layouts": {
+              "LAYOUT": {
+                "layout": [
+                  {"matrix": [0, 0], "x": 0, "y": 0},
+                  {"matrix": [0, 1], "x": 1, "y": 0},
+                  {"matrix": [0, 2], "x": 2, "y": 0},
+                  {"matrix": [0, 3], "x": 3, "y": 0},
+                  {"matrix": [0, 4], "x": 0, "y": 1},
+                  {"matrix": [0, 5], "x": 1, "y": 1},
+                  {"matrix": [0, 6], "x": 2, "y": 1},
+                  {"matrix": [0, 7], "x": 3, "y": 1},
+                  {"matrix": [0, 8], "x": 4, "y": 0},
+                  {"matrix": [0, 9], "x": 4, "y": 1},
+                  {"matrix": [0, 10], "x": 4, "y": 2},
+                  {"matrix": [0, 11], "x": 1, "y": 2},
+                  {"matrix": [0, 12], "x": 2, "y": 2},
+                  {"matrix": [0, 13], "x": 3, "y": 2}
+                ]
+              }
+            }
+          }
+          JSON
+
+          cat > "$KB_DIR/keymaps/default/rules.mk" <<'RULES'
+          ENCODER_ENABLE = yes
+          ENCODER_MAP_ENABLE = yes
+          RULES
+
+          python3 - <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+
+          workspace = Path(os.environ["GITHUB_WORKSPACE"])
+          candidates = sorted((workspace / "custom").rglob("keymap.c"))
+
+          if not candidates:
+              sys.exit("keymap.c was not found under custom/")
+
+          source = candidates[0]
+          print(f"Using keymap: {source}")
+          if len(candidates) > 1:
+              print("Other keymap.c files found:")
+              for candidate in candidates[1:]:
+                  print(f"  {candidate}")
+
+          text = source.read_text(encoding="utf-8")
+          text = text.replace("#ifdefined", "#if defined")
+          text = text.replace("boolprocess_record_user", "bool process_record_user")
+
+          destination = (
+              workspace
+              / "qmk_firmware/keyboards/acc_box/keymaps/default/keymap.c"
+          )
+          destination.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Compile firmware
+        shell: bash
+        run: |
+          set -euo pipefail
           make -C "$GITHUB_WORKSPACE/qmk_firmware" acc_box:default
-          mkdir -p "$GITHUB_WORKSPACE/out" && cp "$GITHUB_WORKSPACE/qmk_firmware"/*.uf2 "$GITHUB_WORKSPACE/out/
-             
-      - name: Upload uf2 artifact 
+
+      - name: Collect uf2 file
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$GITHUB_WORKSPACE/out"
+
+          shopt -s nullglob
+          uf2_files=("$GITHUB_WORKSPACE/qmk_firmware"/*.uf2)
+
+          if (( ${#uf2_files[@]} == 0 )); then
+            echo "::error::No .uf2 file was produced in qmk_firmware/"
+            ls -la "$GITHUB_WORKSPACE/qmk_firmware"
+            exit 1
+          fi
+
+          cp "${uf2_files[@]}" "$GITHUB_WORKSPACE/out/"
+          ls -lh "$GITHUB_WORKSPACE/out"
+
+      - name: Upload uf2 artifact
         uses: actions/upload-artifact@v4
-        with: 
+        with:
           name: acc_box_default_uf2
-          path: out/
+          path: out/*.uf2
+          if-no-files-found: error
