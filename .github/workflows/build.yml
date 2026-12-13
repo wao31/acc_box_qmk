@@ -76,3 +76,4 @@ jobs:
                with: 
                  name: acc_box_default_uf2
                  path: qmk_firmware/**/*.uf2
+                 include-hidden-files: ture
