@@ -22,14 +22,57 @@ jobs:
       - name: Copy keyboard files and compile
         run: |
           mkdir -p qmk_firmware/keyboards/acc_box/keymaps/default
-          cp "$(find custom -name 'keyboard.json' | head -n 1)" qmk_firmware/keyboards/acc_box/keyboard.json
-          printf "ENCODER_ENABLE = yes\nENCODER_MAP_ENABLE = yes\n" > qmk_firmware/keyboards/acc_box/keymaps/default/rules.mk
-          sed -e 's/#ifdefined/#if defined/g' -e 's/boolprocess_record_user/bool process_record_user/g' "$(find custom -name 'keymap.c' | head -n 1)" > qmk_firmware/keyboards/acc_box/keymaps/default/keymap.c
-          cd qmk_firmware
-          make acc_box:default
-
-      - name: Upload uf2 artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: acc_box_default_uf2
-          path: qmk_firmware/*.uf2
+          cat << 'EOF' > qmk_firmware/keyboards/acc_box/keyboard.json
+          {
+            "keyboard_name": "ACC Switch Box",
+            "manufacturer": "DIY",
+            "processor": "RP2040",
+            "bootloader": "rp2040",
+            "usb": {
+              "vid": "0xFEED",
+              "pid": "0x6060",
+              "device_version": "1.0.0"
+            },
+            "matrix_pins": {
+              "direct": [
+                ["GP2", "GP3", "GP4", "GP5", "GP6", "GP7", "GP8", "GP9", "GP10", "GP11", "GP12", "GP15", "GP18", "GP21"]
+              ]
+            },
+            "encoder": { 
+            "rotary": [ 
+              {"pin_a": "GP13", "pin_b": "GP14", "resolution": 4},
+              {"pin_a": "GP16", "pin_b": "GP17", "resolution": 4}, 
+              {"pin_a": "GP19", "pin_b": "GP20", "resolution": 4} 
+             ] 
+             }, "layouts": {
+             "LAYOUT": {
+               "layout": [
+               {"matrix": [ 0, 0 ], "x": 0, "y": 0}, 
+               {"matrix": [ 0, 1 ], "x": 1, "y": 0},
+               {"matrix": [ 0, 2 ], "x": 2, "y": 0},
+               {"matrix": [ 0, 3 ], "x": 3, "y": 0}, 
+               {"matrix": [ 0, 4 ], "x": 0, "y": 1}, 
+               {"matrix": [ 0, 5 ], "x": 1, "y": 1},
+               {"matrix": [ 0, 6 ], "x": 2, "y": 1},
+               {"matrix": [ 0, 7 ], "x": 3, "y": 1},
+               {"matrix": [ 0, 8], "x": 4, "y": 0}, 
+               {"matrix": [ 0, 9 ], "x": 4, "y": 1},
+               {"matrix": [ 0, 10 ], "x": 4, "y": 2},
+               {"matrix": [ 0, 11 ], "x": 1, "y": 2},
+               {"matrix": [ 0, 12 ], "x": 2, "y": 2}, 
+               {"matrix": [ 0, 13 ], "x": 3, "y": 2} 
+             ]
+             }
+             }
+             }
+             EOF 
+             printf "ENCODER_ENABLE = yes\nENCODER_MAP_ENABLE = yes\n" > qmk_firmware/keyboards/acc_box/keymaps/default/rules.mk
+             sed -e 's/#ifdefined/#if defined/g' -e 's/boolprocess_record_user/bool process_record_user/g' "$(find custom -name 'keymap.c' | head -n 1)" > qmk_firmware/keyboards/acc_box/keymaps/default/keymap.c 
+             cd qmk_firmware 
+             make acc_box:default 
+             
+             - name: Upload uf2 artifact 
+               uses: actions/upload-artifact@v4 
+               with: 
+                 name: acc_box_default_uf2
+                 path: qmk_firmware/*.uf2
