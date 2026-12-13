@@ -24,7 +24,7 @@ jobs:
           mkdir -p qmk_firmware/keyboards/acc_box/keymaps/default
           cp "$(find custom -name 'keyboard.json' | head -n 1)" qmk_firmware/keyboards/acc_box/keyboard.json
           printf "ENCODER_ENABLE = yes\nENCODER_MAP_ENABLE = yes\n" > qmk_firmware/keyboards/acc_box/keymaps/default/rules.mk
-          sed 's/#ifdefined/#if defined/g' "$(find custom -name 'keymap.c' | head -n 1)" > qmk_firmware/keyboards/acc_box/keymaps/default/keymap.c
+          sed -e 's/#ifdefined/#if defined/g' -e 's/boolprocess_record_user/bool process_record_user/g' "$(find custom -name 'keymap.c' | head -n 1)" > qmk_firmware/keyboards/acc_box/keymaps/default/keymap.c
           cd qmk_firmware
           make acc_box:default
 
