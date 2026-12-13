@@ -69,10 +69,11 @@ jobs:
              printf "ENCODER_ENABLE = yes\nENCODER_MAP_ENABLE = yes\n" > qmk_firmware/keyboards/acc_box/keymaps/default/rules.mk
              sed -e 's/#ifdefined/#if defined/g' -e 's/boolprocess_record_user/bool process_record_user/g' "$(find custom -name 'keymap.c' | head -n 1)" > qmk_firmware/keyboards/acc_box/keymaps/default/keymap.c 
              cd qmk_firmware 
-             make acc_box:default 
-             mkdir -p "$GITHUB_WORKSPACE/out"
-             find . -maxdepth 3 \( -name "*.uf2" -o -name "*.bin" -o -name "*.hex" \) -exec cp {} "$GITHUB_WORKSPACE/out/" \; 
-             ls -la "$GITHUB_WORKSPACE/out" 
+          cd "$GITHUB_WORKSPACE/qmk_firmware" 
+          make acc_box:default 
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp ./*.uf2 "$GITHUB_WORKSPACE/out/" 2>/dev/null || find . -name "*.uf2" -exec cp {} "$GITHUB_WORKSPACE/out/" \; 
+          ls -la "$GITHUB_WORKSPACE/out"
              
       - name: Upload uf2 artifact 
         uses: actions/upload-artifact@v4
