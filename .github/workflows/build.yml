@@ -1,0 +1,34 @@
+name: Build QMK Firmware
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/qmk/qmk_cli:latest
+    steps:
+      - name: Checkout acc_box files
+        uses: actions/checkout@v4
+        with:
+          path: custom
+
+      - name: Clone qmk_firmware
+        run: |
+          REPO="https://github.com"
+          git clone --depth 1 --recurse-submodules --shallow-submodules "${REPO}/qmk/qmk_firmware.git" qmk_firmware
+
+      - name: Copy keyboard files and compile
+        run: |
+          mkdir -p qmk_firmware/keyboards/acc_box/keymaps/default
+          cp "$(find custom -name 'keyboard.json' | head -n 1)" qmk_firmware/keyboards/acc_box/keyboard.json
+          cp "$(find custom -name 'rules.mk' | head -n 1)" qmk_firmware/keyboards/acc_box/keymaps/default/rules.mk
+          cp "$(find custom -name 'keymap.c' | head -n 1)" qmk_firmware/keyboards/acc_box/keymaps/default/keymap.c
+          qmk compile -kb acc_box -km default -e QMK_HOME="$GITHUB_WORKSPACE/qmk_firmware"
+
+      - name: Upload uf2 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: acc_box_default_uf2
+          path: qmk_firmware/*.uf2
