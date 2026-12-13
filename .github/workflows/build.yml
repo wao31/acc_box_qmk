@@ -74,7 +74,7 @@ jobs:
              find . -maxdepth 3 \( -name "*.uf2" -o -name "*.bin" -o -name "*.hex" \) -exec cp {} "$GITHUB_WORKSPACE/out/" \; 
              ls -la "$GITHUB_WORKSPACE/out" 
              
-             - name: Upload uf2 artifact 
+           - name: Upload uf2 artifact 
              uses: actions/upload-artifact@v4
              with: 
                name: acc_box_default_uf2
