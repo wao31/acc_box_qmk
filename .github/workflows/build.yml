@@ -75,7 +75,7 @@ jobs:
              ls -la "$GITHUB_WORKSPACE/out" 
              
       - name: Upload uf2 artifact 
-      uses: actions/upload-artifact@v4
-      with: 
-        name: acc_box_default_uf2
-        path: out/
+        uses: actions/upload-artifact@v4
+        with: 
+          name: acc_box_default_uf2
+          path: out/
