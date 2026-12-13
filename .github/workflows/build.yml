@@ -70,10 +70,12 @@ jobs:
              sed -e 's/#ifdefined/#if defined/g' -e 's/boolprocess_record_user/bool process_record_user/g' "$(find custom -name 'keymap.c' | head -n 1)" > qmk_firmware/keyboards/acc_box/keymaps/default/keymap.c 
              cd qmk_firmware 
              make acc_box:default 
+             mkdir -p "$GITHUB_WORKSPACE/out"
+             find . -maxdepth 3 \( -name "*.uf2" -o -name "*.bin" -o -name "*.hex" \) -exec cp {} "$GITHUB_WORKSPACE/out/" \; 
+             ls -la "$GITHUB_WORKSPACE/out" 
              
              - name: Upload uf2 artifact 
-               uses: actions/upload-artifact@v4 
-               with: 
-                 name: acc_box_default_uf2
-                 path: qmk_firmware/**/*.uf2
-                 include-hidden-files: ture
+             uses: actions/upload-artifact@v4
+             with: 
+               name: acc_box_default_uf2
+               path: out/
