@@ -3,7 +3,7 @@
   "bootloader": "rp2040",
   "matrix_pins": { 
     "direct": [
-      ["GP2", "GP3", "GP4", "GP5", "GP6", "GP7", "GP8", "GP9", "GP10", "GP11", "GP12", "GP15", "GP18", "GP21"] 
+      ["GP2", "GP3", "GP4", "GP5", "GP6", "GP7", "GP22", "GP9", "GP10", "GP11", "GP12", "GP15", "GP18", "GP21"] 
     ]
   }, "encoder": {
     "rotary": [ 
@@ -19,7 +19,7 @@
         {"matrix": [ 0, 5 ], "x": 1, "y": 1}, 
         {"matrix": [ 0, 6 ], "x": 2, "y": 1}, 
         {"matrix": [ 0, 7 ], "x": 3, "y": 1}, 
-        {"matrix": [ 0, 8 ], "x": 4, "y": 0},
+        {"matrix": [ 0, 22 ], "x": 4, "y": 0},
         {"matrix": [ 0, 9 ], "x": 4, "y": 1}, 
         {"matrix": [ 0, 10 ], "x": 4, "y": 2}, 
         {"matrix": [ 0, 11 ], "x": 1, "y": 2}, 
