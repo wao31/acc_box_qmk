@@ -45,7 +45,7 @@ jobs:
             },
             "matrix_pins": {
               "direct": [
-                ["GP2", "GP3", "GP4", "GP5", "GP6", "GP7", "GP8", "GP9", "GP10", "GP11", "GP12", "GP15", "GP18", "GP21"]
+                ["GP2", "GP3", "GP4", "GP5", "GP6", "GP7", "GP22", "GP9", "GP10", "GP11", "GP12", "GP15", "GP18", "GP21"]
               ]
             },
             "encoder": {
@@ -77,6 +77,26 @@ jobs:
             }
           }
           JSON
+
+          # The pins used here run GP2-GP21 with no gaps, which matches a
+          # Pico-style / custom RP2040 board rather than a Pro Micro RP2040.
+          # Without this line QMK defaults to the Pro Micro RP2040 board
+          # config (I2C on GP2/GP3, SPI on GP18/GP19/GP20, ...), which
+          # overlaps this keyboard's switch and encoder pins.
+          # If the controller really is a Pro Micro RP2040, delete this
+          # keyboard-level rules.mk block instead.
+          cat > "$KB_DIR/rules.mk" <<'RULES'
+          BOARD = GENERIC_RP_RP2040
+          RULES
+
+          # Keep the double-tap-reset bootloader entry that the Pro Micro
+          # board config would have enabled by default. No LED pin is set,
+          # since the board type (and any onboard LED pin) is unconfirmed.
+          cat > "$KB_DIR/config.h" <<'CONFIG'
+          #pragma once
+          #define RP2040_BOOTLOADER_DOUBLE_TAP_RESET
+          #define RP2040_BOOTLOADER_DOUBLE_TAP_RESET_TIMEOUT 200U
+          CONFIG
 
           cat > "$KB_DIR/keymaps/default/rules.mk" <<'RULES'
           ENCODER_ENABLE = yes
@@ -125,16 +145,31 @@ jobs:
 
           mkdir -p "$GITHUB_WORKSPACE/out"
 
+          # QMK copies the firmware to the qmk_firmware root, but also
+          # leaves it in .build/ -- check both so a layout change in QMK
+          # does not silently produce an empty artifact again.
           shopt -s nullglob
-          uf2_files=("$GITHUB_WORKSPACE/qmk_firmware"/*.uf2)
+          uf2_files=(
+            "$GITHUB_WORKSPACE/qmk_firmware"/*.uf2
+            "$GITHUB_WORKSPACE/qmk_firmware/.build"/*.uf2
+          )
 
           if (( ${#uf2_files[@]} == 0 )); then
-            echo "::error::No .uf2 file was produced in qmk_firmware/"
+            echo "::error::No .uf2 file was produced in qmk_firmware/ or qmk_firmware/.build/"
             ls -la "$GITHUB_WORKSPACE/qmk_firmware"
+            ls -la "$GITHUB_WORKSPACE/qmk_firmware/.build" || true
             exit 1
           fi
 
-          cp "${uf2_files[@]}" "$GITHUB_WORKSPACE/out/"
+          # Copy each basename once (root copy wins over the .build copy).
+          declare -A seen=()
+          for f in "${uf2_files[@]}"; do
+            base="$(basename "$f")"
+            if [[ -z "${seen[$base]:-}" ]]; then
+              cp "$f" "$GITHUB_WORKSPACE/out/"
+              seen[$base]=1
+            fi
+          done
           ls -lh "$GITHUB_WORKSPACE/out"
 
       - name: Upload uf2 artifact
